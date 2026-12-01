@@ -44,11 +44,32 @@ app.MapGet("/posts/{id:int}", (int id) =>
 
 app.Run("http://localhost:8080");
 
+// Example post request, the hard way...
+/*
+CreatePostRequest input = await JsonSerializer.DeserializeAsync<CreatePostREquest>(
+    requst.InputStream,
+    options
+);*/
+
+// as above with webapi:
+app.MapPost("/posts", (CreatePostRequest input) =>
+{
+    // Validate the input and write the post to the list of posts
+});
+
+
 
 
 public class Post
 {
     public int Id {get; set;} 
+    public int UserId {get; set;} 
+    public string Title {get; set;} 
+    public string Body {get; set;} 
+}
+
+public class CreatePostRequest
+{
     public int UserId {get; set;} 
     public string Title {get; set;} 
     public string Body {get; set;} 
