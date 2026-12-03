@@ -92,6 +92,60 @@ app.MapPost("/posts", (CreatePostRequest input) =>
     return Results.Created($"/posts/{newPost.Id}", newPost);
 });
 
+// Update a post (replace it)
+app.MapPut("/posts/{id:int}", (int id, UpdatePostRequest input) =>
+{
+    if (input.UserId <= 0)
+    {
+        return Results.BadRequest(new { error = $"userId må være større enn 0"});
+    }
+    if (string.IsNullOrWhiteSpace(input.Title))
+    {
+        return Results.BadRequest(new { error = $"Title kan ikke være tom"});
+    }
+    if (string.IsNullOrWhiteSpace(input.Body))
+    {
+        return Results.BadRequest(new { error = $"Body kan ikke være tom"});
+    }
+
+    Post? existingPost = posts.Find(p => p.Id == id);
+
+    if (existingPost is null)
+    {
+        return Results.NotFound(new { error = $"Fant ikke post med id {id}"});
+    }
+
+    existingPost.UserId = input.UserId;
+    existingPost.Title = input.Title;
+    existingPost.Body = input.Body;
+
+    return Results.Ok(existingPost);
+});
+
+// Patch a "innlegg" (update the title)
+app.MapPatch("/posts/{id:int}", (int id, PatchPostRequest input) =>
+{
+    if (string.IsNullOrWhiteSpace(input.Title))
+    {
+        return Results.BadRequest(new { error = $"Title kan ikke være tom"});
+    }
+
+    Post? existingPost = posts.Find(p => p.Id == id);
+
+    if (existingPost is null)
+    {
+        return Results.NotFound(new { error = $"Fant ikke post med id {id}"});
+    }
+
+    existingPost.Title = input.Title;
+
+    return Results.Ok(existingPost);
+});
+
+
+
+
+
 app.Run("http://localhost:8080");
 
 
