@@ -142,7 +142,21 @@ app.MapPatch("/posts/{id:int}", (int id, PatchPostRequest input) =>
     return Results.Ok(existingPost);
 });
 
+// Delete an "inlegg"
 
+app.MapDelete("/posts/{id:int}", (int id) =>
+{
+    Post? existingPost = posts.Find(p => p.Id == id);
+
+    if (existingPost is null)
+    {
+        return Results.NotFound(new { error = $"Fant ikke post med id {id}"});
+    }
+
+    posts.Remove(existingPost); 
+
+    return Results.NoContent();
+});
 
 
 
