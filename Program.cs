@@ -27,35 +27,42 @@ var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
 app.MapGet("/", () => "Hello World!");
-app.MapGet("/posts", () => posts);
-// filter by id
+//app.MapGet("/posts", () => posts);
+// filter by id (f.eks /posts/1)
 app.MapGet("/posts/{id:int}", (int id) =>
 {
     Post? post = posts.Find(p => p.Id == id);
 
     if (post is null)
     {
-        return Results.NotFound();
+        return Results.NotFound(new { error = $"Fant ikke innlegg med id {id}"});
     }
 
     return Results.Ok(post);
 });
 
+// filter by UserId (f.eks /posts?userId=2) 
+// if doing the request with curl (or other terminal based http client, remember to escape the ?: f.eks curl -i http://localhost:8080/posts\?userId=-1)
+app.MapGet("/posts", (int? userId) =>
+{
+    if (userId is null)
+    {
+        return Results.Ok(posts);
+    }
+    
+    if (userId <= 0)
+    {
+        return Results.BadRequest(new { error = $"userId må være større enn 0"});
+    }
+
+    List<Post> filteredPosts = posts.Where(p => p.UserId == userId.Value).ToList();
+
+    return Results.Ok(filteredPosts);
+});
+
 
 app.Run("http://localhost:8080");
 
-// Example post request, the hard way...
-/*
-CreatePostRequest input = await JsonSerializer.DeserializeAsync<CreatePostREquest>(
-    requst.InputStream,
-    options
-);*/
-
-// as above with webapi:
-app.MapPost("/posts", (CreatePostRequest input) =>
-{
-    // Validate the input and write the post to the list of posts
-});
 
 
 
