@@ -1,28 +1,3 @@
-List<Post> posts = new()
-{
-    new Post
-    {
-        Id = 1,
-        UserId = 1,
-        Title = "Kode C#",
-        Body = "Prøve og feile"
-    },
-    new Post
-    {
-        Id = 2,
-        UserId = 1,
-        Title = "Kode Javascript",
-        Body = "Prøve og teste"
-    },
-    new Post
-    {
-        Id = 3,
-        UserId = 2,
-        Title = "Designe noe CSS",
-        Body = "Tralala"
-    }
-};
-
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
@@ -166,29 +141,5 @@ app.Run("http://localhost:8080");
 
 
 
-public class Post
-{
-    public int Id {get; set;} 
-    public int UserId {get; set;} 
-    public string Title {get; set;} 
-    public string Body {get; set;} 
-}
 
-public class CreatePostRequest
-{
-    public int UserId {get; set;} 
-    public string Title {get; set;} 
-    public string Body {get; set;} 
-}
 
-public class UpdatePostRequest
-{
-    public int UserId {get; set;} 
-    public string Title {get; set;} 
-    public string Body {get; set;} 
-}
-
-public class PatchPostRequest
-{
-    public string? Title {get; set;} 
-}
