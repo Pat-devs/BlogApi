@@ -27,7 +27,6 @@ var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
 app.MapGet("/", () => "Hello World!");
-//app.MapGet("/posts", () => posts);
 // filter by id (f.eks /posts/1)
 app.MapGet("/posts/{id:int}", (int id) =>
 {
@@ -60,6 +59,38 @@ app.MapGet("/posts", (int? userId) =>
     return Results.Ok(filteredPosts);
 });
 
+
+// create a new blogpost entry
+
+int nextId = posts.Count > 0 ? posts.Max(p => p.Id) + 1 : 1;
+
+app.MapPost("/posts", (CreatePostRequest input) =>
+{
+    if (input.UserId <= 0)
+    {
+        return Results.BadRequest(new { error = $"userId må være større enn 0"});
+    }
+    if (string.IsNullOrWhiteSpace(input.Title))
+    {
+        return Results.BadRequest(new { error = $"Title kan ikke være tom"});
+    }
+    if (string.IsNullOrWhiteSpace(input.Body))
+    {
+        return Results.BadRequest(new { error = $"Body kan ikke være tom"});
+    }
+
+    Post newPost = new()
+    {
+        Id = nextId++,
+        UserId = input.UserId,
+        Title = input.Title,
+        Body = input.Body
+    };
+
+    posts.Add(newPost);
+
+    return Results.Created($"/posts/{newPost.Id}", newPost);
+});
 
 app.Run("http://localhost:8080");
 
