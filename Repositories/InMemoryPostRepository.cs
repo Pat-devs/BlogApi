@@ -68,7 +68,7 @@ public class InMemoryPostRepository : IPostRepository
             return Task.FromResult(Clone(created));
         }
     }
-    public Task<Post?> UpdateAsync(int id, Post updatedPost) // update resets id to 0 for some reason?
+    public Task<Post?> UpdateAsync(int id, Post updatedPost) 
     {
         lock (_lock)
         {
@@ -77,8 +77,6 @@ public class InMemoryPostRepository : IPostRepository
             {
                 return Task.FromResult<Post?>(null);
             }
-
-            existing.Id = updatedPost.Id;
             existing.Title = updatedPost.Title;
             existing.Body = updatedPost.Body;
 
