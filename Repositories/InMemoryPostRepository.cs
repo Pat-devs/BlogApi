@@ -39,7 +39,7 @@ public class InMemoryPostRepository : IPostRepository
                 query = query.Where(p => p.UserId == userId.Value);
             }
 
-            List<Post> result = query.Select(Clone).Tolist();
+            List<Post> result = query.Select(Clone).ToList();
 
             return Task.FromResult(result);
         }
@@ -48,7 +48,7 @@ public class InMemoryPostRepository : IPostRepository
     {
         lock (_lock)
         {
-            Post? post _posts.Find(p => p.Id == id);
+            Post? post = _posts.Find(p => p.Id == id);
             return Task.FromResult(post is null ? null : Clone(post));
         }
     }
@@ -68,7 +68,7 @@ public class InMemoryPostRepository : IPostRepository
             return Task.FromResult(Clone(created));
         }
     }
-    public Task<Post?> UpdateAsync(int id, Post post)
+    public Task<Post?> UpdateAsync(int id, Post updatedPost) // update resets id to 0 for some reason?
     {
         lock (_lock)
         {
@@ -92,7 +92,7 @@ public class InMemoryPostRepository : IPostRepository
             Post? existing = _posts.Find(p => p.Id == id);
             if (existing is null)
             {
-                return Task.FromResult(null);
+                return Task.FromResult<Post?>(null);
             }
 
             existing.Title = newTitle;
@@ -121,5 +121,4 @@ public class InMemoryPostRepository : IPostRepository
         Title = post.Title,
         Body = post.Body
     };
-
 }
