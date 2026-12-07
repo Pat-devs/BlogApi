@@ -1,4 +1,5 @@
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<IPostRepository, InMemoryPostRepository>();
 var app = builder.Build();
 
 app.MapGet("/", () => "Hello World!");
@@ -17,21 +18,15 @@ app.MapGet("/posts/{id:int}", (int id) =>
 
 // filter by UserId (f.eks /posts?userId=2) 
 // if doing the request with curl (or other terminal based http client, remember to escape the ?: f.eks curl -i http://localhost:8080/posts\?userId=-1)
-app.MapGet("/posts", (int? userId) =>
-{
-    if (userId is null)
-    {
-        return Results.Ok(posts);
-    }
-    
+app.MapGet("/posts", async (int? userId, IPostRepository repository) =>
+{   
     if (userId <= 0)
     {
         return Results.BadRequest(new { error = $"userId må være større enn 0"});
     }
 
-    List<Post> filteredPosts = posts.Where(p => p.UserId == userId.Value).ToList();
-
-    return Results.Ok(filteredPosts);
+    List<Post> result = await repository.GetAllAsync(userId);
+    return Results.Ok(result);
 });
 
 
