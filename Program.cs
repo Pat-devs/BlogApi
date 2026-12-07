@@ -2,20 +2,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton<IPostRepository, InMemoryPostRepository>();
 var app = builder.Build();
 
-app.MapGet("/", () => "Hello World!");
-// filter by id (f.eks /posts/1)
-app.MapGet("/posts/{id:int}", (int id) =>
+app.MapGet("/", () => new
 {
-    Post? post = posts.Find(p => p.Id == id);
-
-    if (post is null)
-    {
-        return Results.NotFound(new { error = $"Fant ikke innlegg med id {id}"});
-    }
-
-    return Results.Ok(post);
+    message = "BlogApi som kjører på ASP.NET Core!",
+    endpoints = new[] { "/posts", "/posts/{id}"}
 });
-
 // filter by UserId (f.eks /posts?userId=2) 
 // if doing the request with curl (or other terminal based http client, remember to escape the ?: f.eks curl -i http://localhost:8080/posts\?userId=-1)
 app.MapGet("/posts", async (int? userId, IPostRepository repository) =>
@@ -29,12 +20,20 @@ app.MapGet("/posts", async (int? userId, IPostRepository repository) =>
     return Results.Ok(result);
 });
 
+// filter by id (f.eks /posts/1)
+app.MapGet("/posts/{id:int}", async (int id, IPostRepository repository) =>
+{
+    Post? post = await repository.GetByIdAsync(id);
 
-// create a new blogpost entry
+    if (post is null)
+    {
+        return Results.NotFound(new { error = $"Fant ikke innlegg med id {id}"});
+    }
 
-int nextId = posts.Count > 0 ? posts.Max(p => p.Id) + 1 : 1;
+    return Results.Ok(post);
+});
 
-app.MapPost("/posts", (CreatePostRequest input) =>
+app.MapPost("/posts", async (CreatePostRequest input, IPostRepository repository) =>
 {
     if (input.UserId <= 0)
     {
@@ -49,21 +48,19 @@ app.MapPost("/posts", (CreatePostRequest input) =>
         return Results.BadRequest(new { error = $"Body kan ikke være tom"});
     }
 
-    Post newPost = new()
+    // Post newPost = new()
+    Post newPost = await repository.CreateAsync(new Post
     {
-        Id = nextId++,
         UserId = input.UserId,
         Title = input.Title,
         Body = input.Body
-    };
-
-    posts.Add(newPost);
+    });
 
     return Results.Created($"/posts/{newPost.Id}", newPost);
 });
 
 // Update a post (replace it)
-app.MapPut("/posts/{id:int}", (int id, UpdatePostRequest input) =>
+app.MapPut("/posts/{id:int}", async (int id, UpdatePostRequest input, IPostRepository repository) =>
 {
     if (input.UserId <= 0)
     {
@@ -78,57 +75,52 @@ app.MapPut("/posts/{id:int}", (int id, UpdatePostRequest input) =>
         return Results.BadRequest(new { error = $"Body kan ikke være tom"});
     }
 
-    Post? existingPost = posts.Find(p => p.Id == id);
+    Post? updatedPost = await repository.UpdateAsync(id, new Post
+    {
+        UserId = input.UserId,
+        Title = input.Title,
+        Body = input.Body
+    });
 
-    if (existingPost is null)
+    if (updatedPost is null)
     {
         return Results.NotFound(new { error = $"Fant ikke post med id {id}"});
     }
 
-    existingPost.UserId = input.UserId;
-    existingPost.Title = input.Title;
-    existingPost.Body = input.Body;
-
-    return Results.Ok(existingPost);
+    return Results.Ok(updatedPost);
 });
 
 // Patch a "innlegg" (update the title)
-app.MapPatch("/posts/{id:int}", (int id, PatchPostRequest input) =>
+app.MapPatch("/posts/{id:int}", async (int id, PatchPostRequest input, IPostRepository repository) =>
 {
     if (string.IsNullOrWhiteSpace(input.Title))
     {
         return Results.BadRequest(new { error = $"Title kan ikke være tom"});
     }
 
-    Post? existingPost = posts.Find(p => p.Id == id);
+    Post? updatedPost = await repository.PatchTitleAsync(id, input.Title);
 
-    if (existingPost is null)
+    if (updatedPost is null)
     {
         return Results.NotFound(new { error = $"Fant ikke post med id {id}"});
     }
 
-    existingPost.Title = input.Title;
-
-    return Results.Ok(existingPost);
+    return Results.Ok(updatedPost);
 });
 
 // Delete an "inlegg"
 
-app.MapDelete("/posts/{id:int}", (int id) =>
+app.MapDelete("/posts/{id:int}", async (int id, IPostRepository repository) =>
 {
-    Post? existingPost = posts.Find(p => p.Id == id);
+    bool deleted = await repository.DeleteAsync(id);
 
-    if (existingPost is null)
+    if (!deleted)
     {
         return Results.NotFound(new { error = $"Fant ikke post med id {id}"});
     }
 
-    posts.Remove(existingPost); 
-
     return Results.NoContent();
 });
-
-
 
 app.Run("http://localhost:8080");
 
