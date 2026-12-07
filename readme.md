@@ -1,11 +1,11 @@
 #### Forslag til struktur:  
-  
+```  
 BlogApi/
 ├── Program.cs
 ├── Models/
- │   └── Post.cs
+│   └── Post.cs
 ├── DTOs/
- │   └── PostRequests.cs
+│   └── PostRequests.cs
 └── Repositories/
     ├── IPostRepository.cs
-    └── InMemoryPostRepository.cs
+    └── InMemoryPostRepository.cs```
